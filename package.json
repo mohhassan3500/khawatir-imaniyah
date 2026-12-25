@@ -37,7 +37,6 @@
   "overrides": {
     "@tailwindcss/vite": {
       "vite": "^8"
-    },
-    "msedge-tts": "2.1.1"
+    }
   }
 }
