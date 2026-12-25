@@ -1,0 +1,6 @@
+{
+  "name": "خواطر إيمانية",
+  "description": "بطاقات تدبر يومية تجمع بين الآية القرآنية وخواطر الشيخ الشعراوي والتبسيط بالعامية والخطوة العملية.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
