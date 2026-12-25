@@ -11,6 +11,16 @@ const MAX_CHUNK_LENGTH = 1400;
 const MAX_TOTAL_LENGTH = 12000;
 const MAX_CHUNKS = 10;
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_SYNTHESIS_ATTEMPTS = 3;
+
+// msedge-tts 2.1.1 manages Sec-MS-GEC v2 internally and does not expose a Chromium version override option.
+// Read and validate EDGE_CHROMIUM_VERSION from env when configured for Vercel diagnostic visibility.
+function getConfiguredEdgeVersion() {
+  const raw = typeof process.env.EDGE_CHROMIUM_VERSION === 'string'
+    ? process.env.EDGE_CHROMIUM_VERSION.trim()
+    : '';
+  return /^\d+\.\d+\.\d+\.\d+$/.test(raw) ? raw : '';
+}
 
 // Simple in-memory per-IP rate limiter (best-effort on serverless warm instances)
 const RATE_WINDOW_MS = 60_000;
@@ -247,13 +257,13 @@ export async function synthesizeEgyptianSpeech(text, gender) {
   }
 
   let lastError;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  for (let attempt = 1; attempt <= MAX_SYNTHESIS_ATTEMPTS; attempt += 1) {
     try {
       return await runSynthesisAttempt(voiceName, chunks);
     } catch (err) {
       lastError = err;
-      if (attempt < 2) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
+      if (attempt < MAX_SYNTHESIS_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
       }
     }
   }
@@ -314,13 +324,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'نص التفسير أطول من الحد المسموح به.' });
     }
     const detail = err instanceof Error ? err.message : 'Unknown TTS synthesis error';
+    const edgeChromiumVersion = getConfiguredEdgeVersion() || undefined;
     console.error('[api/tts] synthesis failed:', {
       voice: VOICE_MAP[gender],
       textLength: text.length,
+      edgeChromiumVersion,
       error: detail,
     });
     return res.status(500).json({
       error: 'تعذر توليد الصوت المصري حالياً.',
+      code: 'TTS_SYNTHESIS_FAILED',
     });
   }
 }
