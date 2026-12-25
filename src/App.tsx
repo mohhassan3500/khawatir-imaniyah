@@ -30,7 +30,7 @@ import { VideoReflectionSheet } from './components/VideoReflectionSheet';
 import { REFLECTION_CARDS } from './data/reflections';
 import { useQuranAudio } from './hooks/useQuranAudio';
 import { useVoiceSearch } from './hooks/useVoiceSearch';
-import { ExternalTtsConfig, FontScale, ReadingMode, ReciterId, ThemeMode } from './types/reading';
+import { ExternalTtsConfig, FontScale, ReadingMode, ReciterId, TafsirVoiceGender, ThemeMode } from './types/reading';
 import { CustomMediaAttachment, ReflectionCard, SavedFolder } from './types/reflection';
 import { cardMatchesQuery } from './utils/arabicSearch';
 import { getReciterOption, RECITER_OPTIONS } from './utils/reciters';
@@ -43,6 +43,7 @@ const READING_MODE_KEY = 'khawater_reading_mode';
 const THEME_MODE_KEY = 'khawater_theme_mode';
 const RECITER_KEY = 'khawater_reciter_id';
 const FONT_SCALE_KEY = 'khawater_font_scale';
+const TAFSIR_VOICE_KEY = 'khawater_tafsir_voice_gender';
 const EXTERNAL_TTS_ENDPOINT_KEY = 'khawater_external_tts_endpoint';
 const EXTERNAL_TTS_KEY_SESSION = 'khawater_external_tts_key';
 
@@ -81,6 +82,14 @@ export default function App() {
       if (saved === 'maher' || saved === 'tablawi' || saved === 'ajamy') return saved;
     } catch {}
     return 'maher';
+  });
+
+  const [tafsirVoiceGender, setTafsirVoiceGender] = useState<TafsirVoiceGender>(() => {
+    try {
+      const saved = localStorage.getItem(TAFSIR_VOICE_KEY);
+      if (saved === 'male' || saved === 'female') return saved;
+    } catch {}
+    return 'male';
   });
 
   const [externalTts, setExternalTts] = useState<ExternalTtsConfig>(() => {
@@ -165,7 +174,18 @@ export default function App() {
     preloadCardAudio,
     stopSpeech,
     stopAll,
-  } = useQuranAudio(reciterId, externalTts);
+  } = useQuranAudio(reciterId, tafsirVoiceGender);
+
+  const handleChangeTafsirVoice = useCallback(
+    (next: TafsirVoiceGender) => {
+      setTafsirVoiceGender(next);
+      stopSpeech();
+      try {
+        localStorage.setItem(TAFSIR_VOICE_KEY, next);
+      } catch {}
+    },
+    [stopSpeech]
+  );
 
   const handleSaveExternalTts = useCallback((next: ExternalTtsConfig) => {
     setExternalTts(next);
@@ -1535,6 +1555,7 @@ export default function App() {
       <AudioPlayerBar
         currentCard={currentDisplayedCard}
         reciterFullName={getReciterOption(reciterId).fullName}
+        tafsirVoiceGender={tafsirVoiceGender}
         isPlaying={Boolean(playingId)}
         isLoading={Boolean(loadingAudioId)}
         audioMode={audioMode}
@@ -1555,6 +1576,7 @@ export default function App() {
           }
         }}
         onStopTafsir={stopSpeech}
+        onChangeTafsirVoice={handleChangeTafsirVoice}
         onPrev={() => {
           const prevIdx = Math.max(0, activeIndex - 1);
           if (readingMode === 'card') {
@@ -1623,8 +1645,10 @@ export default function App() {
       {/* Audio & Optional External TTS Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
+        tafsirVoiceGender={tafsirVoiceGender}
         externalTts={externalTts}
         themeMode={themeMode}
+        onChangeTafsirVoice={handleChangeTafsirVoice}
         onSaveExternalTts={handleSaveExternalTts}
         onClose={() => setIsSettingsOpen(false)}
       />

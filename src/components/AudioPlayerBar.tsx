@@ -10,12 +10,13 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AudioPlaybackMode } from '../hooks/useQuranAudio';
-import { ThemeMode } from '../types/reading';
+import { TafsirVoiceGender, ThemeMode } from '../types/reading';
 import { ReflectionCard } from '../types/reflection';
 
 interface AudioPlayerBarProps {
   currentCard: ReflectionCard | undefined;
   reciterFullName: string;
+  tafsirVoiceGender: TafsirVoiceGender;
   isPlaying: boolean;
   isLoading: boolean;
   audioMode: AudioPlaybackMode;
@@ -28,6 +29,7 @@ interface AudioPlayerBarProps {
   onTogglePlay: () => void;
   onToggleTafsir: () => void;
   onStopTafsir: () => void;
+  onChangeTafsirVoice: (gender: TafsirVoiceGender) => void;
   onPrev: () => void;
   onNext: () => void;
   onVolumeChange: (next: number) => void;
@@ -36,6 +38,7 @@ interface AudioPlayerBarProps {
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   currentCard,
   reciterFullName,
+  tafsirVoiceGender,
   isPlaying,
   isLoading,
   audioMode,
@@ -48,6 +51,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onTogglePlay,
   onToggleTafsir,
   onStopTafsir,
+  onChangeTafsirVoice,
   onPrev,
   onNext,
   onVolumeChange,
@@ -56,6 +60,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
   const isPlayingRecitation = isPlaying && audioMode === 'recitation';
   const isLoadingRecitation = isLoading && audioMode === 'recitation';
+  const isLoadingTafsir = isLoading && audioMode === 'explanation';
   const isReadingTafsir = (isPlaying || isLoading) && audioMode === 'explanation';
 
   const barTheme = {
@@ -126,8 +131,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             {currentCard.surahName} · {currentCard.ayahLabel}
           </div>
           <div className={`text-[10px] sm:text-[11px] ${barTheme.muted} truncate`}>
-            {isReadingTafsir
-              ? 'قراءة التفسير بصوت المتصفح (ar-EG)'
+            {isLoadingTafsir
+              ? 'جاري تجهيز الصوت المصري...'
+              : isReadingTafsir
+              ? tafsirVoiceGender === 'female'
+                ? 'قراءة التفسير · صوت مصري نسائي (سلمى)'
+                : 'قراءة التفسير · صوت مصري رجالي (شاكر)'
               : isLoadingRecitation
               ? 'جاري تحميل التلاوة...'
               : reciterFullName}
@@ -176,15 +185,29 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </button>
         </div>
 
-        {/* Tafsir Read-Aloud Button */}
+        {/* Tafsir Read-Aloud Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <select
+            value={tafsirVoiceGender}
+            onChange={(e) => onChangeTafsirVoice(e.target.value as TafsirVoiceGender)}
+            aria-label="اختيار صوت التفسير"
+            className={`min-h-[36px] px-2 rounded-xl border text-[11px] font-semibold cursor-pointer outline-none max-w-[155px] ${barTheme.btnIdle}`}
+          >
+            <option value="male">صوت مصري رجالي (شاكر)</option>
+            <option value="female">صوت مصري نسائي (سلمى)</option>
+          </select>
+
           {isReadingTafsir ? (
             <button
               type="button"
               onClick={onStopTafsir}
               className={`min-h-[36px] px-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${barTheme.btnTafsirActive}`}
             >
-              <Square className="w-3.5 h-3.5 shrink-0 fill-current" />
+              {isLoadingTafsir ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Square className="w-3.5 h-3.5 shrink-0 fill-current" />
+              )}
               <span>إيقاف القراءة</span>
             </button>
           ) : (

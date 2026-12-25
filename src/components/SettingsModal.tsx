@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Settings, Trash2, Volume2, X } from 'lucide-react';
-import { ExternalTtsConfig, ThemeMode } from '../types/reading';
+import { ExternalTtsConfig, TafsirVoiceGender, ThemeMode } from '../types/reading';
 
 interface SettingsModalProps {
   isOpen: boolean;
+  tafsirVoiceGender: TafsirVoiceGender;
   externalTts: ExternalTtsConfig;
   themeMode: ThemeMode;
+  onChangeTafsirVoice: (gender: TafsirVoiceGender) => void;
   onSaveExternalTts: (next: ExternalTtsConfig) => void;
   onClose: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
+  tafsirVoiceGender,
   externalTts,
   themeMode,
+  onChangeTafsirVoice,
   onSaveExternalTts,
   onClose,
 }) => {
@@ -142,19 +146,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <form onSubmit={handleSave} className="p-5 overflow-y-auto space-y-4">
-          <div className={`p-3.5 rounded-2xl border space-y-1.5 ${modalTheme.box}`}>
+          <div className={`p-3.5 rounded-2xl border space-y-2.5 ${modalTheme.box}`}>
             <div className={`text-xs font-bold flex items-center gap-1.5 ${modalTheme.accent}`}>
               <Volume2 className="w-4 h-4 shrink-0" />
-              <span>قراءة التفسير صوتيًا</span>
+              <span>قراءة التفسير صوتيًا (صوت مصري طبيعي)</span>
             </div>
-            <p className="text-xs leading-relaxed font-semibold">
-              جودة الصوت العربي تعتمد على جهازك ومتصفحك.
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="اختيار صوت التفسير المصري">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tafsirVoiceGender === 'male'}
+                onClick={() => onChangeTafsirVoice('male')}
+                className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  tafsirVoiceGender === 'male' ? modalTheme.primaryBtn : modalTheme.secondaryBtn
+                }`}
+              >
+                صوت مصري رجالي (شاكر)
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tafsirVoiceGender === 'female'}
+                onClick={() => onChangeTafsirVoice('female')}
+                className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  tafsirVoiceGender === 'female' ? modalTheme.primaryBtn : modalTheme.secondaryBtn
+                }`}
+              >
+                صوت مصري نسائي (سلمى)
+              </button>
+            </div>
+
+            <p className={`text-[11px] leading-relaxed ${modalTheme.muted}`}>
+              يستخدم التطبيق الصوت المصري الطبيعي أولاً، وفي حال تعذر الاتصال ينتقل تلقائيًا لصوت المتصفح (ar-EG).
             </p>
-            <p className={`text-[11px] ${modalTheme.muted}`}>
-              الوضع الحالي:{' '}
+            <p className={`text-[10px] ${modalTheme.muted}`}>
               {isExternalActive
-                ? 'خدمة النطق الخارجية (ar-EG) عند توفرها'
-                : 'صوت المتصفح فقط (Web Speech API - ar-EG)'}
+                ? 'تم حفظ إعدادات إضافية اختيارية أدناه.'
+                : 'جودة الصوت الاحتياطي تعتمد على جهازك ومتصفحك.'}
             </p>
           </div>
 
